@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Indigo Music Player | v2.6</title>
+    <style>
+        body { background-color: #000814; color: #0070ff; font-family: 'Segoe UI', sans-serif; display: flex; flex-direction: column; align-items: center; min-height: 100vh; margin: 0; padding: 20px; }
+        .container { background: #00122a; padding: 30px; border-radius: 24px; border: 2px solid #0070ff; width: 95%; max-width: 500px; text-align: center; box-shadow: 0 0 30px rgba(0,112,255,0.2); }
+        h1 { color: white; margin: 0; font-size: 28pt; letter-spacing: -1px; }
+        .sub { font-size: 9pt; letter-spacing: 5px; margin-bottom: 20px; opacity: 0.8; }
+        
+        /* Плеер */
+        .player-panel { background: #001d3d; border-radius: 16px; padding: 20px; border: 1px solid #003566; margin-bottom: 20px; }
+        #nowPlaying { color: white; margin-bottom: 15px; font-size: 11pt; height: 1.2em; overflow: hidden; }
+        audio { width: 100%; height: 40px; filter: invert(100%) hue-rotate(180deg) brightness(1.5); }
+
+        /* Поиск */
+        .search-box { position: relative; margin-bottom: 15px; }
+        #searchInput { width: 100%; padding: 12px 40px 12px 15px; background: #000814; border: 1px solid #0070ff; border-radius: 10px; color: white; box-sizing: border-box; outline: none; }
+        
+        /* Плейлист */
+        .track-list { text-align: left; max-height: 250px; overflow-y: auto; background: rgba(0,0,0,0.2); border-radius: 10px; }
+        .track-item { padding: 12px 15px; border-bottom: 1px solid #001d3d; cursor: pointer; color: #fff; transition: 0.2s; display: flex; align-items: center; }
+        .track-item:hover { background: #0070ff; color: white; }
+        .track-item i { margin-right: 10px; opacity: 0.6; }
+
+        /* Загрузка */
+        .upload-section { margin-top: 25px; padding-top: 20px; border-top: 1px dashed #003566; }
+        input[type="text"] { width: 100%; padding: 10px; margin-bottom: 10px; background: #001d3d; border: 1px solid #003566; border-radius: 8px; color: white; box-sizing: border-box; }
+        button { width: 100%; padding: 12px; background: #0070ff; color: white; border: none; border-radius: 10px; font-weight: bold; cursor: pointer; }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>INDIGO</h1>
+        <div class="sub">MUSIC CORE</div>
+        
+        <div class="player-panel">
+            <div id="nowPlaying">Ожидание выбора...</div>
+            <audio id="audioPlayer" controls></audio>
+        </div>
+
+        <div class="search-box">
+            <input type="text" id="searchInput" placeholder="Поиск по названию...">
+        </div>
+
+        <div class="track-list" id="playlist">
+            </div>
+
+        <div class="upload-section">
+            <input type="text" id="trackTitle" placeholder="Название нового трека">
+            <input type="file" id="fileInput" accept="audio/*" style="color: #555; font-size: 0.8em; margin-bottom: 10px;">
+            <button id="addBtn">ДОБАВИТЬ В СИСТЕМУ</button>
+        </div>
+    </div>
+
+    <script>
+        const audioPlayer = document.getElementById('audioPlayer');
+        const nowPlaying = document.getElementById('nowPlaying');
+        const playlist = document.getElementById('playlist');
+        const searchInput = document.getElementById('searchInput');
+        const addBtn = document.getElementById('addBtn');
+
+        // Хранилище треков
+        let tracks = [];
+
+        addBtn.addEventListener('click', () => {
+            const file = document.getElementById('fileInput').files[0];
+            const title = document.getElementById('trackTitle').value.trim();
+
+            if (file && title) {
+                const url = URL.createObjectURL(file);
+                const newTrack = { title: title, url: url };
+                tracks.push(newTrack);
+                renderPlaylist(tracks);
+                
+                // Очистка полей
+                document.getElementById('trackTitle').value = "";
+                document.getElementById('fileInput').value = "";
+            } else {
+                alert("Введи название и выбери файл!");
+            }
+        });
+
+        // Функция отрисовки списка с учетом фильтра
+        function renderPlaylist(tracksToRender) {
+            playlist.innerHTML = "";
+            tracksToRender.forEach(track => {
+                const div = document.createElement('div');
+                div.className = 'track-item';
+                div.innerHTML = `<span>🎵</span> ${track.title}`;
+                div.onclick = () => {
+                    audioPlayer.src = track.url;
+                    audioPlayer.play();
+                    nowPlaying.innerText = `Играет: ${track.title}`;
+                };
+                playlist.appendChild(div);
+            });
+        }
+
+        // Логика поиска
+        searchInput.addEventListener('input', (e) => {
+            const query = e.target.value.toLowerCase();
+            const filtered = tracks.filter(t => t.title.toLowerCase().includes(query));
+            renderPlaylist(filtered);
+        });
+    </script>
+</body>
+</html>
