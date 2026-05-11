@@ -2,31 +2,22 @@
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
-    <title>Indigo Music Player | v2.6</title>
+    <title>Indigo Music | Cloud v3.0</title>
     <style>
-        body { background-color: #000814; color: #0070ff; font-family: 'Segoe UI', sans-serif; display: flex; flex-direction: column; align-items: center; min-height: 100vh; margin: 0; padding: 20px; }
+        body { background-color: #000814; color: #0070ff; font-family: sans-serif; display: flex; flex-direction: column; align-items: center; min-height: 100vh; margin: 0; padding: 20px; }
         .container { background: #00122a; padding: 30px; border-radius: 24px; border: 2px solid #0070ff; width: 95%; max-width: 500px; text-align: center; box-shadow: 0 0 30px rgba(0,112,255,0.2); }
-        h1 { color: white; margin: 0; font-size: 28pt; letter-spacing: -1px; }
+        h1 { color: white; margin: 0; font-size: 28pt; }
         .sub { font-size: 9pt; letter-spacing: 5px; margin-bottom: 20px; opacity: 0.8; }
-        
-        /* Плеер */
         .player-panel { background: #001d3d; border-radius: 16px; padding: 20px; border: 1px solid #003566; margin-bottom: 20px; }
-        #nowPlaying { color: white; margin-bottom: 15px; font-size: 11pt; height: 1.2em; overflow: hidden; }
-        audio { width: 100%; height: 40px; filter: invert(100%) hue-rotate(180deg) brightness(1.5); }
-
-        /* Поиск */
-        .search-box { position: relative; margin-bottom: 15px; }
-        #searchInput { width: 100%; padding: 12px 40px 12px 15px; background: #000814; border: 1px solid #0070ff; border-radius: 10px; color: white; box-sizing: border-box; outline: none; }
-        
-        /* Плейлист */
-        .track-list { text-align: left; max-height: 250px; overflow-y: auto; background: rgba(0,0,0,0.2); border-radius: 10px; }
-        .track-item { padding: 12px 15px; border-bottom: 1px solid #001d3d; cursor: pointer; color: #fff; transition: 0.2s; display: flex; align-items: center; }
-        .track-item:hover { background: #0070ff; color: white; }
-        .track-item i { margin-right: 10px; opacity: 0.6; }
-
-        /* Загрузка */
+        #nowPlaying { color: white; margin-bottom: 15px; font-size: 11pt; }
+        audio { width: 100%; filter: invert(100%) hue-rotate(180deg); }
+        #searchInput { width: 100%; padding: 12px; background: #000814; border: 1px solid #0070ff; border-radius: 10px; color: white; margin-bottom: 15px; outline: none; }
+        .track-list { text-align: left; max-height: 200px; overflow-y: auto; background: rgba(0,0,0,0.3); border-radius: 10px; }
+        .track-item { padding: 12px; border-bottom: 1px solid #001d3d; cursor: pointer; color: #fff; }
+        .track-item:hover { background: #0070ff; }
         .upload-section { margin-top: 25px; padding-top: 20px; border-top: 1px dashed #003566; }
-        input[type="text"] { width: 100%; padding: 10px; margin-bottom: 10px; background: #001d3d; border: 1px solid #003566; border-radius: 8px; color: white; box-sizing: border-box; }
+        #status { font-size: 9pt; color: #00ff00; margin-top: 10px; white-space: pre-wrap; display: none; text-align: left; }
+        input[type="text"] { width: 100%; padding: 10px; margin-bottom: 10px; background: #001d3d; border: 1px solid #003566; border-radius: 8px; color: white; }
         button { width: 100%; padding: 12px; background: #0070ff; color: white; border: none; border-radius: 10px; font-weight: bold; cursor: pointer; }
     </style>
 </head>
@@ -34,76 +25,119 @@
 
     <div class="container">
         <h1>INDIGO</h1>
-        <div class="sub">MUSIC CORE</div>
+        <div class="sub">CLOUD CORE</div>
         
         <div class="player-panel">
-            <div id="nowPlaying">Ожидание выбора...</div>
+            <div id="nowPlaying">Выберите трек...</div>
             <audio id="audioPlayer" controls></audio>
         </div>
 
-        <div class="search-box">
-            <input type="text" id="searchInput" placeholder="Поиск по названию...">
-        </div>
-
-        <div class="track-list" id="playlist">
-            </div>
+        <input type="text" id="searchInput" placeholder="Поиск по облаку...">
+        <div class="track-list" id="playlist"></div>
 
         <div class="upload-section">
-            <input type="text" id="trackTitle" placeholder="Название нового трека">
-            <input type="file" id="fileInput" accept="audio/*" style="color: #555; font-size: 0.8em; margin-bottom: 10px;">
-            <button id="addBtn">ДОБАВИТЬ В СИСТЕМУ</button>
+            <input type="text" id="trackTitle" placeholder="Название трека">
+            <input type="file" id="fileInput" accept="audio/*">
+            <button id="addBtn">ОПУБЛИКОВАТЬ (INDIGINI CHECK)</button>
+            <div id="status"></div>
         </div>
     </div>
 
-    <script>
-        const audioPlayer = document.getElementById('audioPlayer');
-        const nowPlaying = document.getElementById('nowPlaying');
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+        import { getFirestore, collection, addDoc, onSnapshot, query, orderBy } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+        // ТВОЙ КОНФИГ
+        const firebaseConfig = {
+            apiKey: "AIzaSyCF7ku-2Rx-u4ZfqcH60wO-x9jFdCLgOWc",
+            authDomain: "indigo-852b7.firebaseapp.com",
+            projectId: "indigo-852b7",
+            storageBucket: "indigo-852b7.firebasestorage.app",
+            messagingSenderId: "63729647625",
+            appId: "1:63729647625:web:e5454a8b66745a20e2f8d8"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+        const GEMINI_KEY = "AIzaSyBoIbTg_iddnJqcMc4Ie8ReG5TljH7PYn0";
+
         const playlist = document.getElementById('playlist');
-        const searchInput = document.getElementById('searchInput');
-        const addBtn = document.getElementById('addBtn');
+        const status = document.getElementById('status');
+        let allTracks = [];
 
-        // Хранилище треков
-        let tracks = [];
-
-        addBtn.addEventListener('click', () => {
-            const file = document.getElementById('fileInput').files[0];
-            const title = document.getElementById('trackTitle').value.trim();
-
-            if (file && title) {
-                const url = URL.createObjectURL(file);
-                const newTrack = { title: title, url: url };
-                tracks.push(newTrack);
-                renderPlaylist(tracks);
-                
-                // Очистка полей
-                document.getElementById('trackTitle').value = "";
-                document.getElementById('fileInput').value = "";
-            } else {
-                alert("Введи название и выбери файл!");
-            }
+        // 1. СЛУШАЕМ ОБЛАКО (Авто-обновление списка)
+        const q = query(collection(db, "music"), orderBy("timestamp", "desc"));
+        onSnapshot(q, (snapshot) => {
+            allTracks = [];
+            snapshot.forEach(doc => allTracks.push(doc.data()));
+            render(allTracks);
         });
 
-        // Функция отрисовки списка с учетом фильтра
-        function renderPlaylist(tracksToRender) {
+        function render(list) {
             playlist.innerHTML = "";
-            tracksToRender.forEach(track => {
+            list.forEach(t => {
                 const div = document.createElement('div');
                 div.className = 'track-item';
-                div.innerHTML = `<span>🎵</span> ${track.title}`;
+                div.innerText = `🎵 ${t.title}`;
                 div.onclick = () => {
-                    audioPlayer.src = track.url;
-                    audioPlayer.play();
-                    nowPlaying.innerText = `Играет: ${track.title}`;
+                    document.getElementById('audioPlayer').src = t.url;
+                    document.getElementById('audioPlayer').play();
+                    document.getElementById('nowPlaying').innerText = t.title;
                 };
                 playlist.appendChild(div);
             });
         }
 
-        // Логика поиска
-        searchInput.addEventListener('input', (e) => {
-            const query = e.target.value.toLowerCase();
-            const filtered = tracks.filter(t => t.title.toLowerCase().includes(query));
-            renderPlaylist(filtered);
+        // 2. ПОИСК
+        document.getElementById('searchInput').addEventListener('input', (e) => {
+            const f = allTracks.filter(t => t.title.toLowerCase().includes(e.target.value.toLowerCase()));
+            render(f);
+        });
+
+        // 3. ЗАГРУЗКА И ПРОВЕРКА
+        document.getElementById('addBtn').addEventListener('click', async () => {
+            const file = document.getElementById('fileInput').files[0];
+            const title = document.getElementById('trackTitle').value;
+            if(!file || !title) return alert("Заполни всё!");
+
+            status.style.display = "block";
+            status.innerText = "> Indigini анализирует трек...";
+
+            try {
+                const reader = new FileReader();
+                reader.readAsDataURL(file);
+                reader.onload = async () => {
+                    const base64 = reader.result.split(',')[1];
+                    
+                    // ПРОВЕРКА ИИ
+                    const gUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${GEMINI_KEY}`;
+                    const response = await fetch(gUrl, {
+                        method: "POST",
+                        headers: {"Content-Type": "application/json"},
+                        body: JSON.stringify({
+                            contents: [{ parts: [
+                                {text: "Ты Indigini AI. Проверь трек на мат. Если ок, напиши ОДОБРЕНО. Если нет - УДАЛЕН."},
+                                {inline_data: {mime_type: file.type, data: base64}}
+                            ]}]
+                        })
+                    });
+                    const data = await response.json();
+                    const verdict = data.candidates[0].content.parts[0].text;
+
+                    if(verdict.includes("ОДОБРЕНО")) {
+                        status.innerText = "> Проверка пройдена! Сохраняю в облако...";
+                        // Сохраняем (в реальности файлы лучше в Storage, но для теста пишем URL в Firestore)
+                        await addDoc(collection(db, "music"), {
+                            title: title,
+                            url: reader.result, // Храним data-url для теста
+                            timestamp: new Date()
+                        });
+                        status.innerText = "> Трек опубликован в Indigo!";
+                    } else {
+                        status.innerText = "> ОТКАЗАНО: " + verdict;
+                    }
+                };
+            } catch (e) { status.innerText = "> Ошибка: " + e.message; }
         });
     </script>
 </body>
